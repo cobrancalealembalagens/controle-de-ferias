@@ -17,7 +17,9 @@
         .container { display: flex; gap: 20px; max-width: 1100px; width: 100%; height: 100%; position: relative; }
 
         /* Aviso de Carregamento */
-        #loadingOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: flex; justify-content: center; align-items: center; font-size: 1.5rem; font-weight: bold; color: var(--primary); z-index: 1000; border-radius: 12px; }
+        #loadingOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; border-radius: 12px; }
+        #loadingOverlay h3 { color: var(--primary); margin-bottom: 10px; }
+        #loadingOverlay p { color: var(--text-muted); font-size: 0.9rem; }
 
         /* Painel Lateral */
         .sidebar { background: var(--panel-bg); padding: 20px; border-radius: 12px; width: 360px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: 100%; }
@@ -55,4 +57,398 @@
         .emp-actions { display: flex; justify-content: space-between; align-items: center; }
         .emp-balance { font-size: 0.9rem; font-weight: bold; color: var(--text-muted); }
         
-        .btn-group
+        .btn-group { display: flex; gap: 5px; }
+        .btn-small { padding: 4px 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+        .btn-edit { background: var(--warning); color: white; }
+        .btn-clear { background: var(--border-color); color: var(--text-main); }
+        .btn-delete { background: var(--danger); color: white; }
+
+        /* Calendário */
+        .calendar-wrapper { background: var(--panel-bg); padding: 20px; border-radius: 12px; flex: 1; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: 100%; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-shrink: 0; }
+        .calendar-header button { background: none; border: 1px solid var(--border-color); padding: 5px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        
+        .calendar-body { flex: 1; display: flex; flex-direction: column; }
+        .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: bold; color: var(--text-muted); margin-bottom: 10px; }
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; flex: 1; auto-rows: 1fr; }
+        
+        .day { border-radius: 8px; border: 1px solid var(--border-color); display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 1rem; transition: 0.1s; background: white; user-select: none; position: relative; min-height: 60px; }
+        .day:hover:not(.empty):not(.holiday) { border-color: var(--primary); }
+        .day.empty { background: transparent; border: none; cursor: default; }
+        
+        .day.scheduled { color: white; font-weight: bold; border: none; text-shadow: 0px 1px 3px rgba(0,0,0,0.8); }
+        .day.holiday { background: var(--holiday); border-color: #d4ac0d; color: #555; font-weight: bold; cursor: not-allowed; }
+        .holiday-label { font-size: 0.6rem; position: absolute; bottom: 4px; text-align: center; line-height: 1; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px;}
+
+        .legend { margin-top: 20px; font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 15px; flex-shrink: 0; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .legend-color { width: 12px; height: 12px; border-radius: 3px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="loadingOverlay">
+            <h3 id="loadingText">Conectando à planilha...</h3>
+            <p>Aguarde um momento.</p>
+        </div>
+
+        <div class="sidebar">
+            <h2 id="formTitle">Adicionar Colaborador</h2>
+            <div class="add-form">
+                <input type="text" id="empName" placeholder="Nome do funcionário">
+                <input type="number" id="empDays" placeholder="Dias de saldo (ex: 30)">
+                
+                <div class="color-selector">
+                    <span style="font-size: 0.9rem; color: var(--text-muted);">Cor:</span>
+                    <div class="color-presets" id="colorPresets"></div>
+                    <input type="color" id="empColorCustom" title="Cor Personalizada">
+                </div>
+
+                <div class="form-actions">
+                    <button id="btnSave" onclick="saveEmployee()">Adicionar</button>
+                    <button id="btnCancel" class="btn-cancel" onclick="cancelEdit()">Cancelar</button>
+                </div>
+            </div>
+
+            <h2>Colaborador</h2>
+            <div class="employee-list" id="employeeList"></div>
+        </div>
+
+        <div class="calendar-wrapper">
+            <div class="calendar-header">
+                <button onclick="changeMonth(-1)">&#8592; Anterior</button>
+                <h2 id="monthYearDisplay">Julho 2026</h2>
+                <button onclick="changeMonth(1)">Próximo &#8594;</button>
+            </div>
+            
+            <div class="calendar-body">
+                <div class="weekdays">
+                    <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+                </div>
+                <div class="days-grid" id="calendarDays"></div>
+            </div>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--holiday);"></div>
+                    <span>Feriados Nacionais</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxYqKMEhrW8f-VrWZ8_lCJUsBYImotG8BA4kN4O8aEYHUuQDKts8XqhFs4KXlnpWtsdFw/exec";
+
+        const holidays = {
+            "01-01": "Ano Novo", "02-17": "Carnaval", "04-03": "Paixão de Cristo", "04-21": "Tiradentes",
+            "05-01": "Trabalho", "06-04": "Corpus Christi", "09-07": "Independência", "10-12": "N. Sra. Aparecida",
+            "11-02": "Finados", "11-15": "República", "12-25": "Natal"
+        };
+        const presets = ["#4a90e2", "#4ecdc4", "#ff6b6b", "#f39c12", "#9b59b6", "#2ecc71"];
+
+        let employees = []; 
+        let activeEmployeeId = null;
+        let editingEmployeeId = null;
+        let selectedColor = presets[0];
+        let currentDate = new Date(2026, 6, 1);
+
+        const empNameInput = document.getElementById('empName');
+        const empDaysInput = document.getElementById('empDays');
+        const empColorCustom = document.getElementById('empColorCustom');
+        const presetsContainer = document.getElementById('colorPresets');
+        const btnSave = document.getElementById('btnSave');
+        const btnCancel = document.getElementById('btnCancel');
+        const formTitle = document.getElementById('formTitle');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingText = document.getElementById('loadingText');
+
+        // FUNÇÃO DE CARREGAMENTO SEGURO
+        async function carregarDados() {
+            // Trava de segurança: Se a planilha não responder em 5 segundos, ele abre a tela mesmo assim.
+            const timeout = setTimeout(() => {
+                liberarTela();
+                console.warn("A planilha demorou muito para responder.");
+            }, 5000);
+
+            try {
+                const response = await fetch(SCRIPT_URL);
+                const text = await response.text(); 
+                
+                try {
+                    const data = JSON.parse(text);
+                    employees = Array.isArray(data) ? data : [];
+                } catch (e) {
+                    console.error("A resposta da planilha não era um formato válido.", text);
+                    employees = [];
+                }
+            } catch (error) {
+                console.error("Erro ao tentar conectar com o Google Sheets:", error);
+                employees = [];
+            } finally {
+                clearTimeout(timeout);
+                liberarTela();
+            }
+        }
+
+        function liberarTela() {
+            loadingOverlay.style.display = 'none';
+            renderEmployees();
+            renderCalendar();
+        }
+
+        // SALVAMENTO SEGURO
+        async function syncToDatabase() {
+            loadingOverlay.style.display = 'flex';
+            loadingText.innerText = "Salvando dados...";
+            
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', 
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify(employees)
+                });
+            } catch (error) {
+                console.error("Erro ao salvar:", error);
+            } finally {
+                loadingOverlay.style.display = 'none';
+                loadingText.innerText = "Conectando à planilha...";
+            }
+        }
+
+        function init() {
+            renderPresets();
+            carregarDados(); 
+        }
+
+        function renderPresets() {
+            presetsContainer.innerHTML = '';
+            presets.forEach(color => {
+                const span = document.createElement('span');
+                span.className = `color-preset ${color === selectedColor ? 'selected' : ''}`;
+                span.style.backgroundColor = color;
+                span.onclick = () => selectColor(color);
+                presetsContainer.appendChild(span);
+            });
+            empColorCustom.value = selectedColor;
+            empColorCustom.oninput = (e) => selectColor(e.target.value, true);
+        }
+
+        function selectColor(color, isCustom = false) {
+            selectedColor = color;
+            if (!isCustom) empColorCustom.value = color;
+            document.querySelectorAll('.color-preset').forEach(el => {
+                el.classList.toggle('selected', el.style.backgroundColor === rgb2hex(color));
+            });
+        }
+
+        function rgb2hex(rgb) {
+            if(rgb.startsWith('#')) return rgb;
+            let a = rgb.split("(")[1].split(")")[0].split(",");
+            return "#" + a.map(x => parseInt(x).toString(16).padStart(2, '0')).join('');
+        }
+
+        function saveEmployee() {
+            const name = empNameInput.value.trim();
+            const days = parseInt(empDaysInput.value);
+
+            if (!name || isNaN(days)) return alert("Preencha nome e saldo de dias!");
+
+            if (editingEmployeeId) {
+                const emp = employees.find(e => e.id === editingEmployeeId);
+                emp.name = name;
+                emp.totalDays = days;
+                emp.color = selectedColor;
+                cancelEdit(); 
+            } else {
+                const newId = employees.length ? Math.max(...employees.map(e => e.id)) + 1 : 1;
+                employees.push({ id: newId, name, totalDays: days, color: selectedColor, scheduledDates: [] });
+                activeEmployeeId = newId;
+                clearForm();
+            }
+            renderEmployees();
+            renderCalendar();
+            syncToDatabase(); 
+        }
+
+        function editEmployee(id, event) {
+            event.stopPropagation();
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+
+            editingEmployeeId = id;
+            empNameInput.value = emp.name;
+            empDaysInput.value = emp.totalDays;
+            selectColor(emp.color, !presets.includes(emp.color));
+
+            formTitle.innerText = "Editar Colaborador";
+            btnSave.innerText = "Salvar Edição";
+            btnCancel.style.display = "block";
+            document.querySelector('.sidebar').scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        function cancelEdit() {
+            editingEmployeeId = null;
+            formTitle.innerText = "Adicionar Colaborador";
+            btnSave.innerText = "Adicionar";
+            btnCancel.style.display = "none";
+            clearForm();
+        }
+
+        function clearForm() {
+            empNameInput.value = '';
+            empDaysInput.value = '';
+            selectColor(presets[0]);
+        }
+
+        function deleteEmployee(id, event) {
+            event.stopPropagation();
+            if (confirm("Excluir este colaborador? O histórico será perdido.")) {
+                employees = employees.filter(e => e.id !== id);
+                if (activeEmployeeId === id) activeEmployeeId = employees.length > 0 ? employees[0].id : null;
+                if (editingEmployeeId === id) cancelEdit();
+                renderEmployees();
+                renderCalendar();
+                syncToDatabase(); 
+            }
+        }
+
+        function clearVacations(id, event) {
+            event.stopPropagation();
+            if (confirm("Apagar todos os dias agendados deste colaborador?")) {
+                const emp = employees.find(e => e.id === id);
+                if(emp) emp.scheduledDates = [];
+                renderEmployees();
+                renderCalendar();
+                syncToDatabase(); 
+            }
+        }
+
+        function renderEmployees() {
+            const employeeList = document.getElementById('employeeList');
+            employeeList.innerHTML = '';
+
+            employees.forEach(emp => {
+                const balance = emp.totalDays - emp.scheduledDates.length;
+                
+                const card = document.createElement('div');
+                card.className = `employee-card ${emp.id === activeEmployeeId ? 'active' : ''}`;
+                card.onclick = () => { activeEmployeeId = emp.id; renderEmployees(); };
+                
+                card.innerHTML = `
+                    <div class="emp-header">
+                        <div class="emp-info">
+                            <div class="color-dot" style="background-color: ${emp.color}"></div>
+                            <span>${emp.name}</span>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn-small btn-edit" onclick="editEmployee(${emp.id}, event)" title="Editar">✏️</button>
+                            <button class="btn-small btn-delete" onclick="deleteEmployee(${emp.id}, event)" title="Excluir">X</button>
+                        </div>
+                    </div>
+                    <div class="emp-actions">
+                        <div class="emp-balance">Saldo: ${balance} dias</div>
+                        <button class="btn-small btn-clear" onclick="clearVacations(${emp.id}, event)">Limpar</button>
+                    </div>
+                `;
+                employeeList.appendChild(card);
+            });
+        }
+
+        function getHolidayName(dateStr) {
+            const mmdd = dateStr.substring(5);
+            return holidays[mmdd] || null;
+        }
+
+        function renderCalendar() {
+            const calendarDays = document.getElementById('calendarDays');
+            calendarDays.innerHTML = '';
+            
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+            document.getElementById('monthYearDisplay').innerText = `${monthNames[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                const emptyDiv = document.createElement('div');
+                emptyDiv.className = 'day empty';
+                calendarDays.appendChild(emptyDiv);
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const holidayName = getHolidayName(dateStr);
+                
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day';
+                dayDiv.innerText = day;
+
+                if (holidayName) {
+                    dayDiv.classList.add('holiday');
+                    dayDiv.title = `Feriado: ${holidayName}`;
+                    dayDiv.onclick = () => alert(`O dia ${day} é feriado (${holidayName}).`);
+                    
+                    const label = document.createElement('span');
+                    label.className = 'holiday-label';
+                    label.innerText = holidayName;
+                    dayDiv.appendChild(label);
+                } else {
+                    dayDiv.onclick = () => toggleVacation(dateStr);
+
+                    const scheduledEmps = employees.filter(emp => emp.scheduledDates.includes(dateStr));
+                    
+                    if (scheduledEmps.length > 0) {
+                        dayDiv.classList.add('scheduled');
+                        
+                        if (scheduledEmps.length === 1) {
+                            dayDiv.style.backgroundColor = scheduledEmps[0].color;
+                        } else {
+                            const step = 100 / scheduledEmps.length;
+                            const gradientStops = scheduledEmps.map((emp, i) => `${emp.color} ${i * step}% ${(i + 1) * step}%`);
+                            dayDiv.style.background = `linear-gradient(135deg, ${gradientStops.join(', ')})`;
+                        }
+                        
+                        dayDiv.title = `Férias: ${scheduledEmps.map(e => e.name).join(', ')}`;
+                    }
+                }
+
+                calendarDays.appendChild(dayDiv);
+            }
+        }
+
+        function toggleVacation(dateStr) {
+            if (!activeEmployeeId) return alert("Selecione um colaborador na lista primeiro!");
+
+            const activeEmp = employees.find(e => e.id === activeEmployeeId);
+            const isAlreadyScheduledByActive = activeEmp.scheduledDates.includes(dateStr);
+
+            if (isAlreadyScheduledByActive) {
+                activeEmp.scheduledDates = activeEmp.scheduledDates.filter(d => d !== dateStr);
+            } else {
+                if (activeEmp.scheduledDates.length >= activeEmp.totalDays) {
+                    return alert(`${activeEmp.name} não tem mais saldo de férias!`);
+                }
+                activeEmp.scheduledDates.push(dateStr);
+            }
+
+            renderEmployees();
+            renderCalendar();
+            syncToDatabase(); 
+        }
+
+        function changeMonth(offset) {
+            currentDate.setMonth(currentDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        init();
+    </script>
+</body>
+</html>
