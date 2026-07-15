@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Férias</title>
+    
+    <style>
+        :root {
+            --bg-color: #f4f7f6; --panel-bg: #ffffff; --text-main: #333; --text-muted: #777;
+            --border-color: #e0e0e0; --primary: #4a90e2; --danger: #e74c3c;
+            --warning: #f39c12; --holiday: #f1c40f; 
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; padding: 40px 20px; height: 100vh; overflow: hidden; }
+        .container { display: flex; gap: 20px; max-width: 1100px; width: 100%; height: 100%; position: relative; }
+
+        /* Aviso de Carregamento */
+        #loadingOverlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: flex; justify-content: center; align-items: center; font-size: 1.5rem; font-weight: bold; color: var(--primary); z-index: 1000; border-radius: 12px; }
+
+        /* Painel Lateral */
+        .sidebar { background: var(--panel-bg); padding: 20px; border-radius: 12px; width: 360px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: 100%; }
+        .sidebar h2 { font-size: 1.2rem; margin-bottom: 15px; color: var(--text-main); flex-shrink: 0; }
+        
+        /* Formulário */
+        .add-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border-color); flex-shrink: 0; }
+        .add-form input { padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; }
+        
+        .color-selector { display: flex; align-items: center; gap: 10px; }
+        .color-presets { display: flex; gap: 8px; }
+        .color-preset { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; transition: 0.2s; }
+        .color-preset.selected { border-color: var(--text-main); transform: scale(1.1); }
+        .add-form input[type="color"] { width: 30px; height: 30px; padding: 0; border: none; cursor: pointer; background: transparent; }
+
+        .form-actions { display: flex; gap: 10px; }
+        .form-actions button { flex: 1; padding: 8px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .form-actions button:hover { background: #357abd; }
+        .btn-cancel { background: var(--text-muted) !important; display: none; }
+        .btn-cancel:hover { background: #555 !important; }
+
+        /* Lista de Funcionários */
+        .employee-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; padding-right: 10px; }
+        .employee-list::-webkit-scrollbar { width: 6px; }
+        .employee-list::-webkit-scrollbar-track { background: var(--bg-color); border-radius: 4px; }
+        .employee-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+        
+        .employee-card { padding: 12px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; display: flex; flex-direction: column; gap: 10px; background: #fafafa; transition: 0.2s; }
+        .employee-card.active { border-color: var(--primary); background: #ebf4fc; }
+        
+        .emp-header { display: flex; justify-content: space-between; align-items: center; }
+        .emp-info { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+        .color-dot { width: 16px; height: 16px; border-radius: 50%; }
+        
+        .emp-actions { display: flex; justify-content: space-between; align-items: center; }
+        .emp-balance { font-size: 0.9rem; font-weight: bold; color: var(--text-muted); }
+        
+        .btn-group
