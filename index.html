@@ -9,19 +9,23 @@
         :root {
             --bg-color: #f4f7f6; --panel-bg: #ffffff; --text-main: #333; --text-muted: #777;
             --border-color: #e0e0e0; --primary: #4a90e2; --danger: #e74c3c;
-            --warning: #f39c12; --holiday: #f1c40f; 
+            --warning: #f39c12; --holiday: #f1c40f; --success: #2ecc71;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; padding: 40px 20px; height: 100vh; overflow: hidden; position: relative; }
-        .container { display: flex; gap: 20px; max-width: 1100px; width: 100%; height: 100%; position: relative; }
+        .container { display: flex; gap: 20px; max-width: 1200px; width: 100%; height: 100%; position: relative; }
 
-        .status-badge { position: absolute; top: 10px; right: 20px; background: var(--panel-bg); padding: 8px 15px; border-radius: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); font-size: 0.85rem; font-weight: bold; color: var(--text-muted); z-index: 1000; transition: 0.3s; display: flex; align-items: center; gap: 6px; }
+        /* Top Badges */
+        .top-badges { position: absolute; top: 10px; right: 20px; display: flex; gap: 10px; z-index: 1000; }
+        .status-badge { background: var(--panel-bg); padding: 8px 15px; border-radius: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); font-size: 0.85rem; font-weight: bold; color: var(--text-muted); display: flex; align-items: center; gap: 6px; transition: 0.3s; }
+        .auth-badge { background: var(--panel-bg); padding: 8px 15px; border-radius: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); font-size: 0.85rem; font-weight: bold; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 6px; border: 1px solid var(--border-color); }
+        .auth-badge.locked { color: var(--danger); }
+        .auth-badge.unlocked { color: var(--success); border-color: var(--success); }
 
         /* Painel Lateral */
         .sidebar { background: var(--panel-bg); padding: 20px; border-radius: 12px; width: 360px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: 100%; overflow-y: auto;}
         
-        /* Abas de Navegação */
         .mode-toggle { display: flex; gap: 10px; margin-bottom: 20px; flex-shrink: 0;}
         .mode-toggle button { flex: 1; padding: 10px; border: 1px solid var(--border-color); background: var(--bg-color); border-radius: 8px; cursor: pointer; font-weight: bold; color: var(--text-muted); transition: 0.2s;}
         .mode-toggle button.active { background: var(--primary); color: white; border-color: var(--primary); }
@@ -45,6 +49,7 @@
         .btn-edit { background: var(--warning); color: white; }
         .btn-clear { background: var(--border-color); color: var(--text-main); }
         .btn-delete { background: var(--danger); color: white; }
+        .btn-pdf { background: var(--text-main); color: white; border: none; padding: 5px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-left: auto;}
 
         /* Lista de Eventos Laterais */
         .event-list { display: flex; flex-direction: column; gap: 8px; }
@@ -52,9 +57,13 @@
 
         /* Calendário */
         .calendar-wrapper { background: var(--panel-bg); padding: 20px; border-radius: 12px; flex: 1; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: flex; flex-direction: column; height: 100%; }
-        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-shrink: 0; }
-        .calendar-header button { background: none; border: 1px solid var(--border-color); padding: 5px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .calendar-header { display: flex; align-items: center; margin-bottom: 20px; flex-shrink: 0; gap: 15px;}
+        .calendar-nav { display: flex; align-items: center; justify-content: space-between; flex: 1; }
+        .calendar-nav button { background: none; border: 1px solid var(--border-color); padding: 5px 15px; border-radius: 6px; cursor: pointer; font-weight: bold; }
         
+        .filters { display: flex; gap: 15px; background: var(--bg-color); padding: 8px 15px; border-radius: 20px; font-size: 0.9rem; font-weight: bold; color: var(--text-muted); border: 1px solid var(--border-color); }
+        .filters label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+
         .calendar-body { flex: 1; display: flex; flex-direction: column; }
         .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: bold; color: var(--text-muted); margin-bottom: 10px; }
         .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; flex: 1; auto-rows: 1fr; }
@@ -70,27 +79,44 @@
         .day.holiday { background: var(--holiday); border-color: #d4ac0d; color: #555; cursor: not-allowed; }
         .holiday-label { font-size: 0.6rem; position: absolute; bottom: 4px; text-align: center; width: 100%; font-weight: bold;}
 
-        /* Etiqueta de Evento no Calendário */
         .event-badge { color: white; font-size: 0.65rem; padding: 2px 4px; border-radius: 4px; margin-top: 2px; width: 90%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; font-weight: bold; border: 1px solid rgba(0,0,0,0.2); transition: transform 0.1s;}
-        .event-badge:hover { transform: scale(1.05); }
+        
+        /* Travamento (Modo Leitura) */
+        body.readonly .add-form, body.readonly .btn-group, body.readonly .btn-delete { opacity: 0.5; pointer-events: none; filter: grayscale(100%); }
+        
+        /* ÁREA DE IMPRESSÃO (RELATÓRIO PDF) */
+        .print-header { display: none; text-align: center; margin-bottom: 20px; }
+        @media print {
+            body { padding: 0; background: white; height: auto; overflow: visible; }
+            .container { display: block; max-width: 100%; }
+            .sidebar, .top-badges, .calendar-nav button, .filters, .btn-pdf, .legend { display: none !important; }
+            .calendar-wrapper { box-shadow: none; padding: 0; border: none; }
+            .print-header { display: block; }
+            .print-header h1 { font-size: 24px; color: #000; }
+            .print-header p { font-size: 14px; color: #555; }
+            .day { border: 1px solid #ccc; break-inside: avoid; }
+            .day-number { color: #000 !important; text-shadow: none !important; }
+        }
 
     </style>
 </head>
-<body>
+<body class="readonly">
 
-    <div id="cloudStatus" class="status-badge">🔄 Iniciando...</div>
+    <div class="top-badges">
+        <div id="authStatus" class="auth-badge locked" onclick="toggleLock()">
+            🔒 Modo Leitura
+        </div>
+        <div id="cloudStatus" class="status-badge">🔄 Iniciando...</div>
+    </div>
 
     <div class="container">
         <!-- Sidebar -->
         <div class="sidebar">
-            
-            <!-- Controle de Modos -->
             <div class="mode-toggle">
                 <button id="btnFerias" class="active" onclick="setMode('ferias')">🏖️ Férias</button>
                 <button id="btnEventos" onclick="setMode('eventos')">📌 Eventos</button>
             </div>
 
-            <!-- ================= ABA FÉRIAS ================= -->
             <div id="abaFerias">
                 <h2>Colaborador Ativo</h2>
                 <select id="empSelect" onchange="changeEmployee(this.value)"></select>
@@ -98,7 +124,7 @@
                 <div id="empDetails" class="emp-details" style="display:none;">
                     <p id="empBalanceText">Saldo: -</p>
                     <div class="btn-group">
-                        <button class="btn-small btn-edit" onclick="editEmployee()" title="Editar">✏️ Editar</button>
+                        <button class="btn-small btn-edit" onclick="editEmployee()">✏️ Editar</button>
                         <button class="btn-small btn-clear" onclick="clearVacations()">🧹 Limpar</button>
                         <button class="btn-small btn-delete" onclick="deleteEmployee()">❌ Excluir</button>
                     </div>
@@ -121,13 +147,8 @@
                 </div>
             </div>
 
-            <!-- ================= ABA EVENTOS ================= -->
             <div id="abaEventos" style="display:none;">
                 <h2>Novo Evento</h2>
-                <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">
-                    1. Digite o nome.<br>2. Escolha a cor.<br>3. Clique no dia desejado no calendário.
-                </p>
-                
                 <div class="add-form">
                     <input type="text" id="eventName" placeholder="Ex: Reunião de Pauta">
                     <div class="color-selector">
@@ -135,21 +156,32 @@
                         <input type="color" id="eventColor" value="#e74c3c">
                     </div>
                 </div>
-
                 <hr style="margin: 20px 0; border: 0; border-top: 1px solid var(--border-color);">
-                
                 <h2>Próximos Eventos</h2>
                 <div id="eventListSidebar" class="event-list"></div>
             </div>
-
         </div>
 
         <!-- Calendário -->
         <div class="calendar-wrapper">
+            <div class="print-header">
+                <h1>Relatório de Férias e Eventos</h1>
+                <p id="printMonthYear">Mês Referência</p>
+            </div>
+
             <div class="calendar-header">
-                <button onclick="changeMonth(-1)">&#8592; Anterior</button>
-                <h2 id="monthYearDisplay">Julho 2026</h2>
-                <button onclick="changeMonth(1)">Próximo &#8594;</button>
+                <div class="calendar-nav">
+                    <button onclick="changeMonth(-1)">&#8592; Anterior</button>
+                    <h2 id="monthYearDisplay">Julho 2026</h2>
+                    <button onclick="changeMonth(1)">Próximo &#8594;</button>
+                </div>
+                
+                <div class="filters">
+                    <label><input type="checkbox" id="filterFerias" checked onchange="renderCalendar()"> Férias</label>
+                    <label><input type="checkbox" id="filterEventos" checked onchange="renderCalendar()"> Eventos</label>
+                </div>
+                
+                <button class="btn-pdf" onclick="generatePDF()">📄 Relatório PDF</button>
             </div>
             
             <div class="calendar-body">
@@ -158,10 +190,21 @@
                 </div>
                 <div class="days-grid" id="calendarDays"></div>
             </div>
+            
+            <div class="legend">
+                <div class="legend-item" style="display: flex; gap: 5px; align-items: center; color: var(--text-muted); font-size: 0.85rem;">
+                    <div style="width: 12px; height: 12px; border-radius: 3px; background: var(--holiday);"></div>
+                    <span>Feriados Nacionais</span>
+                </div>
+            </div>
         </div>
     </div>
 
     <script>
+        // SENHA DE ACESSO (Pode ser alterada aqui)
+        const ADMIN_PASSWORD = "admin";
+        let isLocked = true;
+
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxeBs6JE8YTnwFN4mV-FyIBBJ2mL8RtqyJuYQ1qTCrcOVVk9P8NbSHZ6ZLIyH47hasgEA/exec";
 
         const holidays = {
@@ -170,17 +213,37 @@
             "11-02": "Finados", "11-15": "República", "12-25": "Natal"
         };
 
-        // Estado Global
         let employees = []; 
         let events = [];
         let activeEmployeeId = "";
         let editingEmployeeId = null;
-        let currentMode = 'ferias'; // 'ferias' ou 'eventos'
+        let currentMode = 'ferias'; 
         let currentDate = new Date(2026, 6, 1);
 
         const statusBadge = document.getElementById('cloudStatus');
+        const authBadge = document.getElementById('authStatus');
 
-        // FUNÇÕES DE STATUS E SINCRONIZAÇÃO
+        // ================= CONTROLE DE ACESSO =================
+        function toggleLock() {
+            if (isLocked) {
+                const pass = prompt("Digite a senha de administrador para editar:");
+                if (pass === ADMIN_PASSWORD) {
+                    isLocked = false;
+                    authBadge.className = "auth-badge unlocked";
+                    authBadge.innerText = "🔓 Modo Edição";
+                    document.body.classList.remove("readonly");
+                } else if (pass !== null) {
+                    alert("Senha incorreta!");
+                }
+            } else {
+                isLocked = true;
+                authBadge.className = "auth-badge locked";
+                authBadge.innerText = "🔒 Modo Leitura";
+                document.body.classList.add("readonly");
+            }
+        }
+
+        // ================= SINCRONIZAÇÃO =================
         function setStatus(msg, color = 'var(--text-muted)') {
             statusBadge.innerText = msg;
             statusBadge.style.color = color;
@@ -190,20 +253,15 @@
             setStatus("🔄 Carregando dados...");
             try {
                 const response = await fetch(SCRIPT_URL);
-                const text = await response.text(); 
-                const data = JSON.parse(text);
+                const data = await response.json();
                 
-                // Trata versão antiga do banco (Array) ou nova versão (Objeto)
                 if (Array.isArray(data)) {
-                    employees = data;
-                    events = [];
+                    employees = data; events = [];
                 } else {
-                    employees = data.employees || [];
-                    events = data.events || [];
+                    employees = data.employees || []; events = data.events || [];
                 }
                 setStatus("✅ Dados atualizados", "var(--primary)");
             } catch (error) {
-                console.error("Erro:", error);
                 setStatus("⚠️ Lista vazia ou erro", "var(--warning)");
             } finally {
                 renderAll();
@@ -213,22 +271,28 @@
 
         function syncToDatabase() {
             setStatus("🔄 Salvando...");
-            const dataToSave = { employees: employees, events: events };
-            
             fetch(SCRIPT_URL, {
-                method: 'POST',
-                mode: 'no-cors', 
+                method: 'POST', mode: 'no-cors', 
                 headers: { 'Content-Type': 'text/plain' },
-                body: JSON.stringify(dataToSave)
+                body: JSON.stringify({ employees: employees, events: events })
             }).then(() => {
                 setStatus("✅ Salvo", "var(--primary)");
                 setTimeout(() => setStatus("☁️ Nuvem conectada"), 3000);
-            }).catch(error => {
-                setStatus("⚠️ Erro ao salvar", "var(--danger)");
-            });
+            }).catch(() => setStatus("⚠️ Erro ao salvar", "var(--danger)"));
         }
 
-        // FUNÇÕES DE UI E MODOS
+        // ================= RELATÓRIO PDF =================
+        function generatePDF() {
+            // Atualiza o título de impressão com o mês selecionado
+            document.getElementById('printMonthYear').innerText = document.getElementById('monthYearDisplay').innerText;
+            // Oculta estilos de edição que poluem a impressão
+            document.body.classList.add("readonly");
+            window.print();
+            // Restaura o estado anterior do cadeado
+            if (!isLocked) document.body.classList.remove("readonly");
+        }
+
+        // ================= UI GERAL =================
         function setMode(mode) {
             currentMode = mode;
             document.getElementById('btnFerias').classList.toggle('active', mode === 'ferias');
@@ -243,11 +307,10 @@
             renderCalendar();
         }
 
-        // ================= GERENCIAMENTO DE COLABORADORES =================
+        // ================= COLABORADORES =================
         function renderEmployeeDropdown() {
             const select = document.getElementById('empSelect');
             select.innerHTML = '<option value="">-- Selecione para gerenciar --</option>';
-            
             employees.forEach(emp => {
                 const opt = document.createElement('option');
                 opt.value = emp.id;
@@ -261,16 +324,12 @@
         function changeEmployee(id) {
             activeEmployeeId = id;
             updateEmployeeDetails();
-            renderCalendar(); // Atualiza para focar nas férias da pessoa selecionada
+            renderCalendar(); 
         }
 
         function updateEmployeeDetails() {
             const detailsDiv = document.getElementById('empDetails');
-            if (!activeEmployeeId) {
-                detailsDiv.style.display = 'none';
-                return;
-            }
-            
+            if (!activeEmployeeId) { detailsDiv.style.display = 'none'; return; }
             const emp = employees.find(e => String(e.id) === String(activeEmployeeId));
             if (emp) {
                 const balance = emp.totalDays - (emp.scheduledDates ? emp.scheduledDates.length : 0);
@@ -279,12 +338,11 @@
                     <b>${emp.name}</b> (Saldo: ${balance} dias)
                 `;
                 detailsDiv.style.display = 'block';
-            } else {
-                detailsDiv.style.display = 'none';
             }
         }
 
         function saveEmployee() {
+            if (isLocked) return alert("Desbloqueie o sistema para alterar dados.");
             const name = document.getElementById('empName').value.trim();
             const days = parseInt(document.getElementById('empDays').value);
             const color = document.getElementById('empColorCustom').value;
@@ -293,31 +351,26 @@
 
             if (editingEmployeeId) {
                 const emp = employees.find(e => e.id === editingEmployeeId);
-                emp.name = name;
-                emp.totalDays = days;
-                emp.color = color;
-                cancelEdit(); 
+                emp.name = name; emp.totalDays = days; emp.color = color;
             } else {
                 const newId = employees.length ? Math.max(...employees.map(e => e.id)) + 1 : 1;
                 employees.push({ id: newId, name, totalDays: days, color: color, scheduledDates: [] });
                 activeEmployeeId = newId;
-                cancelEdit();
             }
-            renderAll();
-            syncToDatabase(); 
+            cancelEdit();
+            renderAll(); syncToDatabase(); 
         }
 
         function editEmployee() {
+            if (isLocked) return;
             const emp = employees.find(e => String(e.id) === String(activeEmployeeId));
             if (!emp) return;
-
             editingEmployeeId = emp.id;
             document.getElementById('empName').value = emp.name;
             document.getElementById('empDays').value = emp.totalDays;
             document.getElementById('empColorCustom').value = emp.color;
-
             document.getElementById('formTitle').innerText = "Editar Colaborador";
-            document.getElementById('btnSave').innerText = "Salvar Edição";
+            document.getElementById('btnSave').innerText = "Salvar";
             document.getElementById('btnCancel').style.display = "block";
         }
 
@@ -328,79 +381,61 @@
             document.getElementById('btnCancel').style.display = "none";
             document.getElementById('empName').value = '';
             document.getElementById('empDays').value = '';
-            document.getElementById('empColorCustom').value = '#4a90e2';
         }
 
         function deleteEmployee() {
+            if (isLocked) return;
             if (confirm("Excluir permanentemente este colaborador?")) {
                 employees = employees.filter(e => String(e.id) !== String(activeEmployeeId));
-                activeEmployeeId = "";
-                cancelEdit();
-                renderAll();
-                syncToDatabase(); 
+                activeEmployeeId = ""; cancelEdit(); renderAll(); syncToDatabase(); 
             }
         }
 
         function clearVacations() {
+            if (isLocked) return;
             if (confirm("Apagar todos os dias de férias agendados desta pessoa?")) {
                 const emp = employees.find(e => String(e.id) === String(activeEmployeeId));
                 if(emp) emp.scheduledDates = [];
-                renderAll();
-                syncToDatabase(); 
+                renderAll(); syncToDatabase(); 
             }
         }
 
-        // ================= GERENCIAMENTO DE EVENTOS =================
+        // ================= EVENTOS =================
         function renderEventListSidebar() {
             const list = document.getElementById('eventListSidebar');
             list.innerHTML = '';
-            
-            // Ordenar por data
             const sortedEvents = [...events].sort((a,b) => new Date(a.date) - new Date(b.date));
-            
-            if(sortedEvents.length === 0){
-                list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Nenhum evento agendado.</p>';
-                return;
-            }
-
+            if(sortedEvents.length === 0){ list.innerHTML = '<p style="font-size:0.85rem;">Nenhum evento agendado.</p>'; return; }
             sortedEvents.forEach(ev => {
                 const parts = ev.date.split("-");
-                const formattedDate = `${parts[2]}/${parts[1]}`;
-                
                 const card = document.createElement('div');
                 card.className = 'event-card';
                 card.style.borderColor = ev.color;
-                card.innerHTML = `
-                    <div>
-                        <strong>${formattedDate}</strong> - ${ev.title}
-                    </div>
-                    <button class="btn-small btn-delete" onclick="removeEvent(${ev.id})" title="Apagar Evento">X</button>
-                `;
+                card.innerHTML = `<div><strong>${parts[2]}/${parts[1]}</strong> - ${ev.title}</div>
+                                  <button class="btn-small btn-delete" onclick="removeEvent(${ev.id})">X</button>`;
                 list.appendChild(card);
             });
         }
 
         function removeEvent(id) {
+            if (isLocked) return alert("Desbloqueie o sistema para apagar eventos.");
             if(confirm("Deseja apagar este evento?")) {
                 events = events.filter(e => e.id !== id);
-                renderAll();
-                syncToDatabase();
+                renderAll(); syncToDatabase();
             }
         }
 
         // ================= CALENDÁRIO =================
-        function getHolidayName(dateStr) {
-            const mmdd = dateStr.substring(5);
-            return holidays[mmdd] || null;
-        }
-
         function renderCalendar() {
             const calendarDays = document.getElementById('calendarDays');
             calendarDays.innerHTML = '';
             
+            // Lendo estado dos filtros
+            const showFerias = document.getElementById('filterFerias').checked;
+            const showEventos = document.getElementById('filterEventos').checked;
+            
             const year = currentDate.getFullYear();
             const month = currentDate.getMonth();
-            
             const monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
             document.getElementById('monthYearDisplay').innerText = `${monthNames[month]} ${year}`;
 
@@ -415,71 +450,66 @@
 
             for (let day = 1; day <= daysInMonth; day++) {
                 const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                const holidayName = getHolidayName(dateStr);
+                const holidayName = holidays[dateStr.substring(5)] || null;
                 
                 const dayDiv = document.createElement('div');
                 dayDiv.className = 'day';
                 
-                // Numero do Dia
                 const spanNum = document.createElement('span');
                 spanNum.className = 'day-number';
                 spanNum.innerText = day;
                 dayDiv.appendChild(spanNum);
 
-                // Lógica de Feriado
                 if (holidayName) {
                     dayDiv.classList.add('holiday');
-                    dayDiv.title = `Feriado: ${holidayName}`;
-                    dayDiv.onclick = () => alert(`O dia ${day} é feriado (${holidayName}).`);
-                    
+                    dayDiv.onclick = () => alert(`Feriado: ${holidayName}`);
                     const label = document.createElement('span');
                     label.className = 'holiday-label';
                     label.innerText = holidayName;
                     dayDiv.appendChild(label);
                 } else {
-                    // Clique no dia
                     dayDiv.onclick = () => handleDayClick(dateStr);
 
-                    // 1. Renderiza Férias (Fundo)
-                    const scheduledEmps = employees.filter(emp => emp.scheduledDates && emp.scheduledDates.includes(dateStr));
-                    if (scheduledEmps.length > 0) {
-                        dayDiv.classList.add('scheduled');
-                        if (scheduledEmps.length === 1) {
-                            dayDiv.style.backgroundColor = scheduledEmps[0].color;
-                        } else {
-                            const step = 100 / scheduledEmps.length;
-                            const gradientStops = scheduledEmps.map((emp, i) => `${emp.color} ${i * step}% ${(i + 1) * step}%`);
-                            dayDiv.style.background = `linear-gradient(135deg, ${gradientStops.join(', ')})`;
+                    // Renderiza Férias (SE O FILTRO ESTIVER ATIVO)
+                    if (showFerias) {
+                        const scheduledEmps = employees.filter(emp => emp.scheduledDates && emp.scheduledDates.includes(dateStr));
+                        if (scheduledEmps.length > 0) {
+                            dayDiv.classList.add('scheduled');
+                            if (scheduledEmps.length === 1) {
+                                dayDiv.style.backgroundColor = scheduledEmps[0].color;
+                            } else {
+                                const step = 100 / scheduledEmps.length;
+                                const gradientStops = scheduledEmps.map((emp, i) => `${emp.color} ${i * step}% ${(i + 1) * step}%`);
+                                dayDiv.style.background = `linear-gradient(135deg, ${gradientStops.join(', ')})`;
+                            }
                         }
                     }
 
-                    // 2. Renderiza Eventos (Badges por cima)
-                    const dayEvents = events.filter(ev => ev.date === dateStr);
-                    dayEvents.forEach(ev => {
-                        const badge = document.createElement('div');
-                        badge.className = 'event-badge';
-                        badge.style.backgroundColor = ev.color;
-                        badge.innerText = ev.title;
-                        badge.title = ev.title; // tooltip no hover
-                        
-                        // Clicar direto no badge apaga o evento específico
-                        badge.onclick = (e) => {
-                            e.stopPropagation(); 
-                            removeEvent(ev.id);
-                        };
-                        dayDiv.appendChild(badge);
-                    });
+                    // Renderiza Eventos (SE O FILTRO ESTIVER ATIVO)
+                    if (showEventos) {
+                        const dayEvents = events.filter(ev => ev.date === dateStr);
+                        dayEvents.forEach(ev => {
+                            const badge = document.createElement('div');
+                            badge.className = 'event-badge';
+                            badge.style.backgroundColor = ev.color;
+                            badge.innerText = ev.title;
+                            badge.onclick = (e) => { e.stopPropagation(); removeEvent(ev.id); };
+                            dayDiv.appendChild(badge);
+                        });
+                    }
                 }
-
                 calendarDays.appendChild(dayDiv);
             }
         }
 
-        // Decisão de Clique no Calendário (Depende do Modo Ativo)
         function handleDayClick(dateStr) {
+            if (isLocked) {
+                alert("Modo Leitura Ativo. Clique em '🔒 Modo Leitura' no topo da tela para inserir a senha e editar o calendário.");
+                return;
+            }
+
             if (currentMode === 'ferias') {
-                if (!activeEmployeeId) return alert("Selecione um colaborador no seletor lateral primeiro!");
-                
+                if (!activeEmployeeId) return alert("Selecione um colaborador primeiro!");
                 const activeEmp = employees.find(e => String(e.id) === String(activeEmployeeId));
                 const isScheduled = activeEmp.scheduledDates && activeEmp.scheduledDates.includes(dateStr);
 
@@ -487,29 +517,20 @@
                     activeEmp.scheduledDates = activeEmp.scheduledDates.filter(d => d !== dateStr);
                 } else {
                     if ((activeEmp.scheduledDates || []).length >= activeEmp.totalDays) {
-                        return alert(`${activeEmp.name} não tem mais saldo de férias!`);
+                        return alert(`${activeEmp.name} sem saldo!`);
                     }
                     if(!activeEmp.scheduledDates) activeEmp.scheduledDates = [];
                     activeEmp.scheduledDates.push(dateStr);
                 }
-            } 
-            else if (currentMode === 'eventos') {
+            } else if (currentMode === 'eventos') {
                 const eventName = document.getElementById('eventName').value.trim();
                 const eventColor = document.getElementById('eventColor').value;
-
-                if (!eventName) {
-                    return alert("Digite o nome do evento na caixa de texto ao lado primeiro!");
-                }
+                if (!eventName) return alert("Digite o nome do evento ao lado primeiro!");
 
                 const newId = events.length ? Math.max(...events.map(e => e.id)) + 1 : 1;
                 events.push({ id: newId, date: dateStr, title: eventName, color: eventColor });
-                
-                // Opcional: Limpar a caixa de texto depois de adicionar
-                // document.getElementById('eventName').value = '';
             }
-
-            renderAll();
-            syncToDatabase();
+            renderAll(); syncToDatabase();
         }
 
         function changeMonth(offset) {
