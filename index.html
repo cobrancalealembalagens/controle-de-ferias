@@ -95,8 +95,9 @@
         
         /* ÁREA DE IMPRESSÃO (RELATÓRIO PDF) */
         .print-header { display: none; text-align: center; margin-bottom: 20px; }
+        .print-summary { display: none; margin-top: 30px; font-size: 0.9rem; }
+        
         @media print {
-            /* Regras críticas para manter as cores no PDF */
             * {
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
@@ -106,10 +107,17 @@
             .sidebar, .top-badges, .calendar-nav button, .filters, .btn-pdf { display: none !important; }
             .calendar-wrapper { box-shadow: none; padding: 0; border: none; }
             .print-header { display: block; }
-            .print-header h1 { font-size: 24px; color: #000; }
+            .print-header h1 { font-size: 24px; color: #000; margin-bottom: 5px;}
             .print-header p { font-size: 14px; color: #555; }
-            .day { border: 1px solid #ccc; break-inside: avoid; }
+            .day { border: 1px solid #ccc; break-inside: avoid; min-height: 60px;}
             .day-number { color: #000 !important; text-shadow: none !important; }
+            
+            /* Mostra as listas de eventos no rodapé */
+            .print-summary { display: block; break-inside: avoid;}
+            .print-summary h3 { margin-top: 20px; margin-bottom: 10px; font-size: 1rem; border-bottom: 1px solid #ccc; padding-bottom: 5px; color: #333;}
+            .print-summary table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+            .print-summary th, .print-summary td { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+            .print-summary th { background-color: #f4f4f4; color: #333; }
         }
 
     </style>
@@ -176,7 +184,6 @@
                 <div class="add-form">
                     <input type="text" id="eventName" placeholder="Ex: Reunião de Pauta">
                     
-                    <!-- Novos campos de Data e Hora -->
                     <div style="display: flex; gap: 8px;">
                         <input type="date" id="eventDate" style="flex: 2;">
                         <input type="time" id="eventTime" style="flex: 1;" title="Horário do evento (Opcional)">
@@ -200,6 +207,7 @@
 
         <!-- Calendário -->
         <div class="calendar-wrapper">
+            <!-- Cabeçalho visível apenas na impressão -->
             <div class="print-header">
                 <h1>Relatório de Férias e Eventos</h1>
                 <p id="printMonthYear">Mês Referência</p>
@@ -226,6 +234,9 @@
                 </div>
                 <div class="days-grid" id="calendarDays"></div>
             </div>
+
+            <!-- TABELAS RESUMO PARA O PDF (Invisíveis na tela, visíveis na impressão) -->
+            <div id="printSummary" class="print-summary"></div>
         </div>
     </div>
 
@@ -249,7 +260,7 @@
         let editingEventId = null;
         
         let currentMode = 'ferias'; 
-        let currentDate = new Date(2026, 6, 1);
+        let currentDate = new Date(2026, 6, 1); // Mantido em Julho 2026 conforme seu pedido inicial
 
         const statusBadge = document.getElementById('cloudStatus');
         const authBadge = document.getElementById('authStatus');
@@ -312,9 +323,78 @@
             }).catch(() => setStatus("⚠️ Erro ao salvar", "var(--danger)"));
         }
 
-        // ================= RELATÓRIO PDF =================
+        // ================= RELATÓRIO PDF (ATUALIZADO) =================
         function generatePDF() {
             document.getElementById('printMonthYear').innerText = document.getElementById('monthYearDisplay').innerText;
+            
+            // Pega o ano e o mês atual para filtrar os dados
+            const year = currentDate.getFullYear();
+            const monthStr = String(currentDate.getMonth() + 1).padStart(2, '0');
+            const prefix = `${year}-${monthStr}`; // ex: "2026-07"
+            
+            let pdfHtml = '';
+
+            // Tabela de Eventos do Mês
+            const monthEvents = events.filter(ev => ev.date.startsWith(prefix)).sort((a,b) => {
+                 const dateA = new Date(`${a.date}T${a.time || '00:00'}`);
+                 const dateB = new Date(`${b.date}T${b.time || '00:00'}`);
+                 return dateA - dateB;
+            });
+            
+            if (monthEvents.length > 0) {
+                pdfHtml += `<h3>📌 Eventos Agendados</h3>
+                            <table>
+                                <tr>
+                                    <th style="width: 15%;">Data</th>
+                                    <th style="width: 15%;">Hora</th>
+                                    <th>Nome do Evento</th>
+                                </tr>`;
+                monthEvents.forEach(ev => {
+                    const day = ev.date.split('-')[2];
+                    pdfHtml += `<tr>
+                                    <td>${day}/${monthStr}</td>
+                                    <td>${ev.time || '-'}</td>
+                                    <td><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${ev.color}; margin-right:5px;"></span> ${ev.title}</td>
+                                </tr>`;
+                });
+                pdfHtml += `</table>`;
+            }
+
+            // Tabela de Férias do Mês
+            let hasFeria = false;
+            let feriasHtml = `<h3>🏖️ Controle de Férias</h3>
+                              <table>
+                                <tr>
+                                    <th style="width: 30%;">Colaborador</th>
+                                    <th>Dias Tirados no Mês</th>
+                                </tr>`;
+            
+            employees.forEach(emp => {
+                // Filtra as datas do funcionário que caem neste mês/ano e ordena do menor pro maior
+                const diasNoMes = (emp.scheduledDates || []).filter(d => d.startsWith(prefix)).sort();
+                if (diasNoMes.length > 0) {
+                    hasFeria = true;
+                    // Pega só o "dia" para ficar bonito no texto
+                    const diasFormatados = diasNoMes.map(d => d.split('-')[2]).join(', ');
+                    feriasHtml += `<tr>
+                                    <td><span style="display:inline-block; width:10px; height:10px; border-radius:3px; background:${emp.color}; margin-right:5px;"></span> ${emp.name}</td>
+                                    <td>${diasFormatados}</td>
+                                   </tr>`;
+                }
+            });
+            feriasHtml += `</table>`;
+            
+            if (hasFeria) pdfHtml += feriasHtml;
+
+            // Se o mês estiver completamente vazio
+            if (!pdfHtml) {
+                pdfHtml = '<p style="margin-top:20px; color:#555;">Nenhum evento ou férias programados para este mês.</p>';
+            }
+            
+            // Joga as tabelas dentro da div escondida
+            document.getElementById('printSummary').innerHTML = pdfHtml;
+
+            // Chama a impressão
             document.body.classList.add("readonly");
             window.print();
             if (!isLocked) document.body.classList.remove("readonly");
@@ -487,7 +567,7 @@
             document.getElementById('btnSaveEvent').innerText = "Atualizar";
             document.getElementById('btnCancelEvent').style.display = "block";
             
-            setMode('eventos'); // Força a aba a abrir
+            setMode('eventos'); 
         }
 
         function cancelEditEvent() {
@@ -512,7 +592,6 @@
             const list = document.getElementById('eventListSidebar');
             list.innerHTML = '';
             
-            // Ordenação Cronológica (Data e Hora)
             const sortedEvents = [...events].sort((a,b) => {
                 const dateTimeA = new Date(`${a.date}T${a.time || '00:00'}`);
                 const dateTimeB = new Date(`${b.date}T${b.time || '00:00'}`);
@@ -602,7 +681,6 @@
                     if (showEventos) {
                         const dayEvents = events.filter(ev => ev.date === dateStr);
                         
-                        // Ordena eventos do dia (sem hora vai pro final)
                         dayEvents.sort((a, b) => {
                             const timeA = a.time || "24:00"; 
                             const timeB = b.time || "24:00";
@@ -613,13 +691,12 @@
                             const badge = document.createElement('div');
                             badge.className = 'event-badge';
                             badge.style.backgroundColor = ev.color;
-                            // Se tiver hora, mostra junto com o título
                             badge.innerText = ev.time ? `[${ev.time}] ${ev.title}` : ev.title;
                             badge.title = ev.title; 
                             
                             badge.onclick = (e) => { 
                                 e.stopPropagation(); 
-                                editEvent(ev.id); // Clique no badge abre edição
+                                editEvent(ev.id); 
                             };
                             dayDiv.appendChild(badge);
                         });
@@ -651,10 +728,7 @@
                 }
                 renderAll(); syncToDatabase();
             } else if (currentMode === 'eventos') {
-                // Preenche a data clicada no formulário de Eventos para facilitar
                 document.getElementById('eventDate').value = dateStr;
-                
-                // Pisca o input de data para mostrar que foi selecionado
                 const dateInput = document.getElementById('eventDate');
                 dateInput.style.backgroundColor = '#fff3cd';
                 setTimeout(() => dateInput.style.backgroundColor = '', 500);
