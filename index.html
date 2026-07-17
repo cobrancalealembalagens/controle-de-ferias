@@ -81,6 +81,11 @@
 
         .event-badge { color: white; font-size: 0.65rem; padding: 2px 4px; border-radius: 4px; margin-top: 2px; width: 90%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; font-weight: bold; border: 1px solid rgba(0,0,0,0.2); transition: transform 0.1s;}
         
+        /* Legenda Dinâmica */
+        .legend { margin-top: 20px; font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 15px; flex-wrap: wrap; flex-shrink: 0; }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .legend-color { width: 12px; height: 12px; border-radius: 3px; }
+
         /* Travamento (Modo Leitura) */
         body.readonly .add-form, body.readonly .btn-group, body.readonly .btn-delete { opacity: 0.5; pointer-events: none; filter: grayscale(100%); }
         
@@ -89,7 +94,7 @@
         @media print {
             body { padding: 0; background: white; height: auto; overflow: visible; }
             .container { display: block; max-width: 100%; }
-            .sidebar, .top-badges, .calendar-nav button, .filters, .btn-pdf, .legend { display: none !important; }
+            .sidebar, .top-badges, .calendar-nav button, .filters, .btn-pdf { display: none !important; }
             .calendar-wrapper { box-shadow: none; padding: 0; border: none; }
             .print-header { display: block; }
             .print-header h1 { font-size: 24px; color: #000; }
@@ -191,17 +196,15 @@
                 <div class="days-grid" id="calendarDays"></div>
             </div>
             
-            <div class="legend">
-                <div class="legend-item" style="display: flex; gap: 5px; align-items: center; color: var(--text-muted); font-size: 0.85rem;">
-                    <div style="width: 12px; height: 12px; border-radius: 3px; background: var(--holiday);"></div>
-                    <span>Feriados Nacionais</span>
-                </div>
+            <!-- Div para a Legenda Dinâmica -->
+            <div class="legend" id="dynamicLegend">
+                <!-- Preenchido via JS -->
             </div>
         </div>
     </div>
 
     <script>
-        // SENHA DE ACESSO (Pode ser alterada aqui)
+        // SENHA DE ACESSO
         const ADMIN_PASSWORD = "admin";
         let isLocked = true;
 
@@ -283,12 +286,9 @@
 
         // ================= RELATÓRIO PDF =================
         function generatePDF() {
-            // Atualiza o título de impressão com o mês selecionado
             document.getElementById('printMonthYear').innerText = document.getElementById('monthYearDisplay').innerText;
-            // Oculta estilos de edição que poluem a impressão
             document.body.classList.add("readonly");
             window.print();
-            // Restaura o estado anterior do cadeado
             if (!isLocked) document.body.classList.remove("readonly");
         }
 
@@ -304,6 +304,7 @@
         function renderAll() {
             renderEmployeeDropdown();
             renderEventListSidebar();
+            renderLegend(); // Atualiza a legenda no rodapé
             renderCalendar();
         }
 
@@ -425,12 +426,36 @@
             }
         }
 
+        // ================= LEGENDA DINÂMICA =================
+        function renderLegend() {
+            const legendContainer = document.getElementById('dynamicLegend');
+            
+            // Fixa a legenda de Feriados Nacionais
+            let html = `
+                <div class="legend-item">
+                    <div class="legend-color" style="background: var(--holiday);"></div>
+                    <span>Feriados Nacionais</span>
+                </div>
+            `;
+            
+            // Adiciona um item para cada funcionário existente
+            employees.forEach(emp => {
+                html += `
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: ${emp.color};"></div>
+                        <span>${emp.name}</span>
+                    </div>
+                `;
+            });
+            
+            legendContainer.innerHTML = html;
+        }
+
         // ================= CALENDÁRIO =================
         function renderCalendar() {
             const calendarDays = document.getElementById('calendarDays');
             calendarDays.innerHTML = '';
             
-            // Lendo estado dos filtros
             const showFerias = document.getElementById('filterFerias').checked;
             const showEventos = document.getElementById('filterEventos').checked;
             
@@ -470,7 +495,7 @@
                 } else {
                     dayDiv.onclick = () => handleDayClick(dateStr);
 
-                    // Renderiza Férias (SE O FILTRO ESTIVER ATIVO)
+                    // Renderiza Férias
                     if (showFerias) {
                         const scheduledEmps = employees.filter(emp => emp.scheduledDates && emp.scheduledDates.includes(dateStr));
                         if (scheduledEmps.length > 0) {
@@ -482,10 +507,13 @@
                                 const gradientStops = scheduledEmps.map((emp, i) => `${emp.color} ${i * step}% ${(i + 1) * step}%`);
                                 dayDiv.style.background = `linear-gradient(135deg, ${gradientStops.join(', ')})`;
                             }
+                            
+                            // Adiciona o nome no hover (tooltip nativo)
+                            dayDiv.title = `Férias: ${scheduledEmps.map(e => e.name).join(', ')}`;
                         }
                     }
 
-                    // Renderiza Eventos (SE O FILTRO ESTIVER ATIVO)
+                    // Renderiza Eventos
                     if (showEventos) {
                         const dayEvents = events.filter(ev => ev.date === dateStr);
                         dayEvents.forEach(ev => {
@@ -493,6 +521,7 @@
                             badge.className = 'event-badge';
                             badge.style.backgroundColor = ev.color;
                             badge.innerText = ev.title;
+                            badge.title = ev.title; 
                             badge.onclick = (e) => { e.stopPropagation(); removeEvent(ev.id); };
                             dayDiv.appendChild(badge);
                         });
